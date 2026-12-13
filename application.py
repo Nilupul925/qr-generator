@@ -2,7 +2,7 @@ from tkinter import colorchooser, filedialog, messagebox
 
 import customtkinter as ctk
 import qrcode
-from PIL import ImageColor
+from PIL import Image, ImageColor
 from qrcode.image.styledpil import StyledPilImage
 from qrcode.image.styles.colormasks import SolidFillColorMask
 from qrcode.image.styles.moduledrawers import (
@@ -45,8 +45,9 @@ class QRGeneratorApp(ctk.CTk):
         # Left panel setup
         self.setup_left_panel()
 
-        # Keep the generated QR image temporarily.
+        # Keep the generated QR image and logo temporarily.
         self.qr_image = None
+        self.logo_path = None
 
         # Right panel setup
         self.setup_right_panel()
@@ -68,7 +69,7 @@ class QRGeneratorApp(ctk.CTk):
         self.shape_var = ctk.StringVar(value="Square")
         self.shape_selector = ctk.CTkSegmentedButton(
             self.left_frame,
-            values=["Square", "Rounded", "Dots", "Fluid"],
+            values=["Square", "Smooth", "Dots", "Pixel"],
             variable=self.shape_var,
         )
         self.shape_selector.pack(fill="x", padx=20, pady=(0, 15))
@@ -104,6 +105,16 @@ class QRGeneratorApp(ctk.CTk):
             self.left_frame, values=["PNG", "JPG"], variable=self.format_var
         )
         self.format_selector.pack(fill="x", padx=20, pady=(0, 20))
+
+        # A new button to select the logo
+        self.logo_btn = ctk.CTkButton(
+            self.left_frame,
+            text="Add Center Logo (Optional)",
+            fg_color="#E5E7EB",
+            text_color="black",
+            command=self.pick_logo,
+        )
+        self.logo_btn.pack(fill="x", padx=20, pady=(0, 15))
 
         # Generate Button
         self.generate_btn = ctk.CTkButton(
@@ -145,7 +156,7 @@ class QRGeneratorApp(ctk.CTk):
 
         # A separate frame to place the Download and Copy buttons in a single row
         self.btn_frame = ctk.CTkFrame(self.right_frame, fg_color="transparent")
-        self.btn_frame.pack(fill="x", padx=30)
+        self.btn_frame.pack(fill="x", padx=30, pady=60)
 
         self.download_btn = ctk.CTkButton(
             self.btn_frame,
@@ -184,26 +195,36 @@ class QRGeneratorApp(ctk.CTk):
             return
 
         # Selecting a drawer based on the shape chosen by the user
+        shape = self.shape_var.get()
         drawers = {
             "Square": SquareModuleDrawer(),
-            "Rounded": RoundedModuleDrawer(),
+            "Smooth": RoundedModuleDrawer(),
             "Dots": CircleModuleDrawer(),
-            "Fluid": GappedSquareModuleDrawer(),
+            "Pixel": GappedSquareModuleDrawer(),
         }
-        selected_drawer = drawers.get(self.shape_var.get(), SquareModuleDrawer())
+        selected_drawer = drawers.get(shape, SquareModuleDrawer())
+        eye_drawer = (
+            RoundedModuleDrawer() if shape == "Smooth" else SquareModuleDrawer()
+        )
 
         # Setting the background color (initially it's white)
         is_transparent = self.transparent_var.get()
         bg_rgb = (255, 255, 255) if is_transparent else ImageColor.getrgb(self.bg_color)
 
-        # Creating the QR Code
-        qr = qrcode.QRCode(version=1, box_size=10, border=3)
+        # Creating a QR code with high error correction
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_H,
+            box_size=10,
+            border=3,
+        )
         qr.add_data(data)
         qr.make(fit=True)
 
         img = qr.make_image(
             image_factory=StyledPilImage,
             module_drawer=selected_drawer,
+            eye_drawer=eye_drawer,
             color_mask=SolidFillColorMask(back_color=bg_rgb, front_color=(0, 0, 0)),
         ).convert("RGBA")
 
@@ -215,6 +236,16 @@ class QRGeneratorApp(ctk.CTk):
                 for item in datas
             ]
             img.putdata(new_data)
+
+        # Select a logo and stick it in the center.
+        if self.logo_path:
+            logo = Image.open(self.logo_path).convert("RGBA")
+            qr_w, qr_h = img.size
+            logo_size = int(qr_w * 0.22)
+            logo = logo.resize((logo_size, logo_size), Image.Resampling.LANCZOS)
+
+            pos = ((qr_w - logo_size) // 2, (qr_h - logo_size) // 2)
+            img.paste(logo, pos, mask=logo)
 
         # Updating the Preview and Enabling Buttons
         self.qr_image = img
@@ -248,6 +279,14 @@ class QRGeneratorApp(ctk.CTk):
             messagebox.showinfo(
                 "Copied", "The text/URL has been copied to the clipboard!"
             )
+
+    def pick_logo(self):
+        path = filedialog.askopenfilename(
+            filetypes=[("Image Files", "*.png *.jpg *.jpeg")]
+        )
+        if path:
+            self.logo_path = path
+            self.logo_btn.configure(text="Logo Selected ✓")
 
 
 if __name__ == "__main__":
