@@ -32,7 +32,14 @@ class QRGeneratorApp(ctk.CTk):
         # Set bg color
         self.bg_color = "#FFFFFF"
 
+        # Left panel setup
         self.setup_left_panel()
+
+        # Keep the generated QR image temporarily.
+        self.qr_image = None
+
+        # Right panel setup
+        self.setup_right_panel()
 
     def setup_left_panel(self):
         # URL / Text Input
@@ -111,6 +118,51 @@ class QRGeneratorApp(ctk.CTk):
         else:
             self.color_btn.configure(state="normal")
             self.format_selector.configure(state="normal")
+
+    def setup_right_panel(self):
+        # QR Code Preview Box
+        self.preview_label = ctk.CTkLabel(
+            self.right_frame,
+            text="Your QR Code\nwill appear here",
+            width=280,
+            height=280,
+            fg_color="#FFFFFF",
+            corner_radius=12,
+            font=("Arial", 14),
+        )
+        self.preview_label.pack(pady=(40, 25))
+
+        # A separate frame to place the Download and Copy buttons in a single row
+        self.btn_frame = ctk.CTkFrame(self.right_frame, fg_color="transparent")
+        self.btn_frame.pack(fill="x", padx=30)
+
+        self.download_btn = ctk.CTkButton(
+            self.btn_frame,
+            text="Download",
+            width=130,
+            height=40,
+            fg_color="#FFFFFF",
+            text_color="#1F2937",
+            border_width=1,
+            border_color="#D1D5DB",
+            hover_color="#F3F4F6",
+            state="disabled",
+        )
+        self.download_btn.pack(side="left", expand=True, padx=(0, 8))
+
+        self.copy_btn = ctk.CTkButton(
+            self.btn_frame,
+            text="Copy",
+            width=130,
+            height=40,
+            fg_color="#FFFFFF",
+            text_color="#1F2937",
+            border_width=1,
+            border_color="#D1D5DB",
+            hover_color="#F3F4F6",
+            state="disabled",
+        )
+        self.copy_btn.pack(side="right", expand=True, padx=(8, 0))
 
 
 if __name__ == "__main__":
