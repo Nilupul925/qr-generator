@@ -1,4 +1,4 @@
-from tkinter import colorchooser, messagebox
+from tkinter import colorchooser, filedialog, messagebox
 
 import customtkinter as ctk
 import qrcode
@@ -158,6 +158,7 @@ class QRGeneratorApp(ctk.CTk):
             border_color="#D1D5DB",
             hover_color="#F3F4F6",
             state="disabled",
+            command=self.download_qr,
         )
         self.download_btn.pack(side="left", expand=True, padx=(0, 8))
 
@@ -172,6 +173,7 @@ class QRGeneratorApp(ctk.CTk):
             border_color="#D1D5DB",
             hover_color="#F3F4F6",
             state="disabled",
+            command=self.copy_qr,
         )
         self.copy_btn.pack(side="right", expand=True, padx=(8, 0))
 
@@ -220,6 +222,32 @@ class QRGeneratorApp(ctk.CTk):
         self.preview_label.configure(image=preview_img, text="")
         self.download_btn.configure(state="normal")
         self.copy_btn.configure(state="normal")
+
+    def download_qr(self):
+        if not self.qr_image:
+            return
+
+        file_format = self.format_var.get().lower()  # png or jpg
+        file_path = filedialog.asksaveasfilename(
+            defaultextension=f".{file_format}",
+            filetypes=[(f"{file_format.upper()} files", f"*.{file_format}")],
+        )
+
+        if file_path:
+            if file_format == "jpg":
+                self.qr_image.convert("RGB").save(file_path, "JPEG")
+            else:
+                self.qr_image.save(file_path, "PNG")
+            messagebox.showinfo("Success", "The QR code was saved successfully!")
+
+    def copy_qr(self):
+        data = self.url_entry.get().strip()
+        if data:
+            self.clipboard_clear()
+            self.clipboard_append(data)
+            messagebox.showinfo(
+                "Copied", "The text/URL has been copied to the clipboard!"
+            )
 
 
 if __name__ == "__main__":
