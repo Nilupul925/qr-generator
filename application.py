@@ -1,6 +1,16 @@
-from tkinter import colorchooser
+from tkinter import colorchooser, messagebox
 
 import customtkinter as ctk
+import qrcode
+from PIL import ImageColor
+from qrcode.image.styledpil import StyledPilImage
+from qrcode.image.styles.colormasks import SolidFillColorMask
+from qrcode.image.styles.moduledrawers import (
+    CircleModuleDrawer,
+    GappedSquareModuleDrawer,
+    RoundedModuleDrawer,
+    SquareModuleDrawer,
+)
 
 # Theme change
 ctk.set_appearance_mode("light")
@@ -101,6 +111,7 @@ class QRGeneratorApp(ctk.CTk):
             text="Generate QR Code",
             height=45,
             font=("Arial", 15, "bold"),
+            command=self.generate_qr,
         )
         self.generate_btn.pack(fill="x", padx=20, pady=10)
 
@@ -163,6 +174,52 @@ class QRGeneratorApp(ctk.CTk):
             state="disabled",
         )
         self.copy_btn.pack(side="right", expand=True, padx=(8, 0))
+
+    def generate_qr(self):
+        data = self.url_entry.get().strip()
+        if not data:
+            messagebox.showwarning("Warning", "Please enter text or a URL!")
+            return
+
+        # Selecting a drawer based on the shape chosen by the user
+        drawers = {
+            "Square": SquareModuleDrawer(),
+            "Rounded": RoundedModuleDrawer(),
+            "Dots": CircleModuleDrawer(),
+            "Fluid": GappedSquareModuleDrawer(),
+        }
+        selected_drawer = drawers.get(self.shape_var.get(), SquareModuleDrawer())
+
+        # Setting the background color (initially it's white)
+        is_transparent = self.transparent_var.get()
+        bg_rgb = (255, 255, 255) if is_transparent else ImageColor.getrgb(self.bg_color)
+
+        # Creating the QR Code
+        qr = qrcode.QRCode(version=1, box_size=10, border=3)
+        qr.add_data(data)
+        qr.make(fit=True)
+
+        img = qr.make_image(
+            image_factory=StyledPilImage,
+            module_drawer=selected_drawer,
+            color_mask=SolidFillColorMask(back_color=bg_rgb, front_color=(0, 0, 0)),
+        ).convert("RGBA")
+
+        # Removing white pixels to make them transparent
+        if is_transparent:
+            datas = img.getdata()
+            new_data = [
+                (255, 255, 255, 0) if item[:3] == (255, 255, 255) else item
+                for item in datas
+            ]
+            img.putdata(new_data)
+
+        # Updating the Preview and Enabling Buttons
+        self.qr_image = img
+        preview_img = ctk.CTkImage(light_image=img, size=(260, 260))
+        self.preview_label.configure(image=preview_img, text="")
+        self.download_btn.configure(state="normal")
+        self.copy_btn.configure(state="normal")
 
 
 if __name__ == "__main__":
