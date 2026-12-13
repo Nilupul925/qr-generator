@@ -1,3 +1,5 @@
+from tkinter import colorchooser
+
 import customtkinter as ctk
 
 # Theme change
@@ -26,6 +28,89 @@ class QRGeneratorApp(ctk.CTk):
         # 2. Right Panel (Preview)
         self.right_frame = ctk.CTkFrame(self, fg_color="#F4F6F9", corner_radius=15)
         self.right_frame.grid(row=0, column=1, padx=(10, 20), pady=20, sticky="nsew")
+
+        # Set bg color
+        self.bg_color = "#FFFFFF"
+
+        self.setup_left_panel()
+
+    def setup_left_panel(self):
+        # URL / Text Input
+        ctk.CTkLabel(
+            self.left_frame, text="Enter Text or URL", font=("Arial", 14, "bold")
+        ).pack(anchor="w", padx=20, pady=(20, 5))
+        self.url_entry = ctk.CTkEntry(
+            self.left_frame, placeholder_text="https://example.com", height=40
+        )
+        self.url_entry.pack(fill="x", padx=20, pady=(0, 15))
+
+        # QR Shape Selector
+        ctk.CTkLabel(
+            self.left_frame, text="QR Code Shape", font=("Arial", 14, "bold")
+        ).pack(anchor="w", padx=20, pady=(5, 5))
+        self.shape_var = ctk.StringVar(value="Square")
+        self.shape_selector = ctk.CTkSegmentedButton(
+            self.left_frame,
+            values=["Square", "Rounded", "Dots", "Fluid"],
+            variable=self.shape_var,
+        )
+        self.shape_selector.pack(fill="x", padx=20, pady=(0, 15))
+
+        # Transparent Switch & Color Picker
+        ctk.CTkLabel(
+            self.left_frame, text="Background Settings", font=("Arial", 14, "bold")
+        ).pack(anchor="w", padx=20, pady=(5, 5))
+        self.transparent_var = ctk.BooleanVar(value=False)
+        self.transparent_switch = ctk.CTkSwitch(
+            self.left_frame,
+            text="Transparent (No Background)",
+            variable=self.transparent_var,
+            command=self.toggle_transparent,
+        )
+        self.transparent_switch.pack(anchor="w", padx=20, pady=(5, 10))
+
+        self.color_btn = ctk.CTkButton(
+            self.left_frame,
+            text="Pick Background Color",
+            fg_color="#E5E7EB",
+            text_color="black",
+            command=self.pick_color,
+        )
+        self.color_btn.pack(fill="x", padx=20, pady=(0, 15))
+
+        # File Format Toggle (PNG / JPG)
+        ctk.CTkLabel(
+            self.left_frame, text="File Format", font=("Arial", 14, "bold")
+        ).pack(anchor="w", padx=20, pady=(5, 5))
+        self.format_var = ctk.StringVar(value="PNG")
+        self.format_selector = ctk.CTkSegmentedButton(
+            self.left_frame, values=["PNG", "JPG"], variable=self.format_var
+        )
+        self.format_selector.pack(fill="x", padx=20, pady=(0, 20))
+
+        # Generate Button
+        self.generate_btn = ctk.CTkButton(
+            self.left_frame,
+            text="Generate QR Code",
+            height=45,
+            font=("Arial", 15, "bold"),
+        )
+        self.generate_btn.pack(fill="x", padx=20, pady=10)
+
+    def pick_color(self):
+        color = colorchooser.askcolor(title="Choose Background Color")[1]
+        if color:
+            self.bg_color = color
+            self.color_btn.configure(fg_color=color)
+
+    def toggle_transparent(self):
+        if self.transparent_var.get():
+            self.color_btn.configure(state="disabled")
+            self.format_var.set("PNG")
+            self.format_selector.configure(state="disabled")
+        else:
+            self.color_btn.configure(state="normal")
+            self.format_selector.configure(state="normal")
 
 
 if __name__ == "__main__":
